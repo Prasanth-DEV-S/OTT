@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SendOtpResponseDto(
-    val message: String,
-    val mobileHint: String
+    val success: Boolean = false,
+    val message: String = "",
+    val mobileHint: String = ""
 )

@@ -6,5 +6,5 @@ import kotlinx.serialization.Serializable
 data class VerifyOtpRequestDto(
     val mobile: String,
     val otp: String,
-    val name: String
+    val name: String? = null
 )

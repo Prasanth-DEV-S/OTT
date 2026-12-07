@@ -23,6 +23,19 @@ data class SavedVideoRemoveResponseDto(
 )
 
 @Serializable
+data class CheckSavedStatusResponseDto(
+    val success: Boolean = false,
+    val data: CheckSavedStatusDataDto? = null
+)
+
+@Serializable
+data class CheckSavedStatusDataDto(
+    val videoId: String = "",
+    val video: VideoDto? = null,
+    val myListStatus: Boolean = false
+)
+
+@Serializable
 data class LikedVideosListResponseDto(
     val success: Boolean = false,
     val count: Int = 0,

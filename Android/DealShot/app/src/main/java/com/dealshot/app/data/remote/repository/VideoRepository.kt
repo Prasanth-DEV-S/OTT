@@ -25,6 +25,12 @@ interface VideoRepository {
     suspend fun getHlsQualities(videoId: String, profileId: String? = null): Result<HlsQualitiesDataDto>
 
     suspend fun requestHlsPlayback(videoId: String, mode: String, quality: String? = null, profileId: String? = null): Result<HlsPlaybackDataDto>
+
+    suspend fun getSearchSuggestions(query: String): Result<List<String>>
+
+    suspend fun getWatchHistory(): Result<List<VideoDto>>
+
+    suspend fun getContinueWatchingVideos(): Result<List<VideoDto>>
 }
 
 interface VideoDetailsRepository {

@@ -78,7 +78,7 @@ class LoginViewModel : ViewModel() {
                     return
                 }
 
-                sendOtp("+91$phone")
+                sendOtp("91$phone")
             }
 
             LoginIntent.ClearError -> {

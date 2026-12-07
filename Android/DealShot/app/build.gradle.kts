@@ -24,6 +24,8 @@ android {
             "\"https://stg-api.dealshot.in/api/\""
         )
     }
+//    "\"https://stg-api.dealshot.in/api/\""
+
 
     flavorDimensions.add("deviceType")
 

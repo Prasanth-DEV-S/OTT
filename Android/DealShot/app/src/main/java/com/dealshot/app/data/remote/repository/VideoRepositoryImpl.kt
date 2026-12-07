@@ -199,6 +199,47 @@ class VideoRepositoryImpl(
         }
     }
 
+    override suspend fun getSearchSuggestions(query: String): Result<List<String>> {
+        val cleanQuery = query.trim()
+        if (cleanQuery.isBlank()) return Result.success(emptyList())
+        return try {
+            val response = api.getSearchSuggestions(cleanQuery)
+            if (response.isSuccessful && response.body()?.success == true) {
+                Result.success(response.body()?.data?.suggestions ?: emptyList())
+            } else {
+                Result.success(emptyList())
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getWatchHistory(): Result<List<VideoDto>> {
+        return try {
+            val response = api.getWatchHistory()
+            if (response.isSuccessful && response.body()?.success == true) {
+                Result.success(response.body()?.data ?: emptyList())
+            } else {
+                Result.success(emptyList())
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getContinueWatchingVideos(): Result<List<VideoDto>> {
+        return try {
+            val response = api.getContinueWatchingVideos()
+            if (response.isSuccessful && response.body()?.success == true) {
+                Result.success(response.body()?.data ?: emptyList())
+            } else {
+                Result.success(emptyList())
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun parseErrorMessage(response: retrofit2.Response<*>): String? {
         return try {
             val errorBody = response.errorBody()?.string()

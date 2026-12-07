@@ -30,6 +30,10 @@ interface SearchRepository {
         page: Int = 1,
         limit: Int = 20
     ): Result<SearchResult>
+
+    suspend fun getSuggestions(
+        query: String
+    ): Result<List<String>>
 }
 
 /**
@@ -79,6 +83,57 @@ class SearchRepositoryImpl(
             }
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    override suspend fun getSuggestions(query: String): Result<List<String>> {
+        val cleanQuery = query.trim()
+        if (cleanQuery.isBlank()) return Result.success(emptyList())
+
+        return try {
+            val response = videoApiService.getSearchSuggestions(cleanQuery)
+            val apiSuggestions = if (response.isSuccessful && response.body()?.success == true) {
+                val body = response.body()
+                val fromData = body?.data?.suggestions.orEmpty()
+                val fromTop = body?.suggestions.orEmpty()
+                (fromData + fromTop).filter { it.isNotBlank() }.distinct()
+            } else {
+                emptyList()
+            }
+
+            if (apiSuggestions.isNotEmpty()) {
+                Result.success(apiSuggestions)
+            } else {
+                // Fallback: If backend returns empty suggestions array for query,
+                // derive matching suggestion titles directly from search results
+                val searchRes = videoApiService.searchVideos(cleanQuery, page = 1, limit = 10)
+                if (searchRes.isSuccessful && searchRes.body()?.success == true) {
+                    val titles = searchRes.body()?.items
+                        ?.mapNotNull { it.title?.trim() }
+                        ?.filter { it.contains(cleanQuery, ignoreCase = true) }
+                        ?.distinct()
+                        .orEmpty()
+                    Result.success(titles)
+                } else {
+                    Result.success(emptyList())
+                }
+            }
+        } catch (e: Exception) {
+            try {
+                val searchRes = videoApiService.searchVideos(cleanQuery, page = 1, limit = 10)
+                if (searchRes.isSuccessful && searchRes.body()?.success == true) {
+                    val titles = searchRes.body()?.items
+                        ?.mapNotNull { it.title?.trim() }
+                        ?.filter { it.contains(cleanQuery, ignoreCase = true) }
+                        ?.distinct()
+                        .orEmpty()
+                    Result.success(titles)
+                } else {
+                    Result.failure(e)
+                }
+            } catch (_: Exception) {
+                Result.failure(e)
+            }
         }
     }
 

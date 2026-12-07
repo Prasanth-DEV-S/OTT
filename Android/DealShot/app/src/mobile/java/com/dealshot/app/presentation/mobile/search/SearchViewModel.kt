@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @OptIn(FlowPreview::class)
-class SearchViewModel(
+class SearchViewModel @JvmOverloads constructor(
     private val searchRepository: SearchRepository,
     private val preferenceManager: PreferenceManager? = null
 ) : ViewModel() {
@@ -31,6 +31,7 @@ class SearchViewModel(
     private val _queryFlow = MutableStateFlow("")
     private var searchJob: Job? = null
     private var loadMoreJob: Job? = null
+    private var suggestionsJob: Job? = null
 
     init {
         observeQueryChanges()
@@ -58,15 +59,18 @@ class SearchViewModel(
             is SearchIntent.QueryChanged -> {
                 _uiState.update { it.copy(query = intent.query, error = null) }
                 _queryFlow.value = intent.query
+                fetchSuggestions(intent.query)
             }
 
             SearchIntent.ClearQuery -> {
                 searchJob?.cancel()
                 loadMoreJob?.cancel()
+                suggestionsJob?.cancel()
                 _uiState.update {
                     it.copy(
                         query = "",
                         results = emptyList(),
+                        suggestions = emptyList(),
                         isLoading = false,
                         isLoadingMore = false,
                         hasSearched = false,
@@ -79,9 +83,20 @@ class SearchViewModel(
             }
 
             is SearchIntent.SearchSubmitted -> {
+                suggestionsJob?.cancel()
                 addRecentSearch(intent.query)
                 _uiState.update { it.copy(query = intent.query) }
                 _queryFlow.value = intent.query
+                viewModelScope.launch {
+                    _effect.send(SearchEffect.DismissKeyboard)
+                }
+            }
+
+            is SearchIntent.SuggestionSelected -> {
+                suggestionsJob?.cancel()
+                addRecentSearch(intent.suggestion)
+                _uiState.update { it.copy(query = intent.suggestion, suggestions = emptyList(), error = null) }
+                _queryFlow.value = intent.suggestion
                 viewModelScope.launch {
                     _effect.send(SearchEffect.DismissKeyboard)
                 }
@@ -224,6 +239,28 @@ class SearchViewModel(
             val updated = (listOf(clean) + state.recentSearches.filterNot { it.equals(clean, ignoreCase = true) }).take(6)
             preferenceManager?.saveRecentSearches(updated)
             state.copy(recentSearches = updated)
+        }
+    }
+
+    private fun fetchSuggestions(query: String) {
+        suggestionsJob?.cancel()
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) {
+            _uiState.update { it.copy(suggestions = emptyList()) }
+            return
+        }
+
+        suggestionsJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(300L)
+            val result = searchRepository.getSuggestions(trimmed)
+            result.fold(
+                onSuccess = { suggestionsList ->
+                    _uiState.update { it.copy(suggestions = suggestionsList) }
+                },
+                onFailure = {
+                    _uiState.update { it.copy(suggestions = emptyList()) }
+                }
+            )
         }
     }
 }

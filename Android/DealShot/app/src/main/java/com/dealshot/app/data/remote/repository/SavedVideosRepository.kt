@@ -15,6 +15,8 @@ interface SavedVideosRepository {
     suspend fun addVideo(videoId: String, collection: SavedVideoCollection = SavedVideoCollection.MY_LIST): VideoDto?
 
     suspend fun removeVideo(videoId: String, collection: SavedVideoCollection = SavedVideoCollection.MY_LIST): String
+
+    suspend fun checkSavedStatus(videoId: String): Boolean
 }
 
 class SavedVideosRepositoryImpl(
@@ -40,7 +42,7 @@ class SavedVideosRepositoryImpl(
             return emptyList()
         }
 
-        return body.data.map { it.videoId }
+        return body.data.mapNotNull { it.effectiveVideo }
     }
 
     override suspend fun addVideo(videoId: String, collection: SavedVideoCollection): VideoDto? {
@@ -61,7 +63,7 @@ class SavedVideosRepositoryImpl(
     }
 
     override suspend fun removeVideo(videoId: String, collection: SavedVideoCollection): String {
-        val response = api.addVideo(collection.path, videoId)
+        val response = api.removeVideo(collection.path, videoId)
 
         if (!response.isSuccessful) {
             throw HttpException(response)
@@ -75,5 +77,18 @@ class SavedVideosRepositoryImpl(
         }
 
         return body.message
+    }
+
+    override suspend fun checkSavedStatus(videoId: String): Boolean {
+        return try {
+            val response = api.checkSavedStatus(videoId)
+            if (response.isSuccessful && response.body()?.success == true) {
+                response.body()?.data?.myListStatus == true
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 }

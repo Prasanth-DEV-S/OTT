@@ -59,6 +59,7 @@ import com.dealshot.app.presentation.mobile.login.LoginRoute
 import com.dealshot.app.presentation.mobile.otp.OtpRoute
 import com.dealshot.app.presentation.mobile.profile.ProfileRoute
 import com.dealshot.app.presentation.mobile.report.ReportRoute
+import com.dealshot.app.presentation.mobile.subscription.MobileCheckoutRoute
 import com.dealshot.app.presentation.mobile.subscription.MobileSubscriptionRoute
 import com.dealshot.app.presentation.mobile.subscription.SubscriptionActivity
 import androidx.compose.animation.fadeIn
@@ -69,6 +70,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import com.dealshot.app.presentation.mobile.profile.CreateProfileRoute
 import com.dealshot.app.presentation.mobile.profile.CreateProfileScreen
+import com.dealshot.app.presentation.mobile.profile.SelectProfileRoute
 import com.dealshot.app.presentation.shared.auth.SessionViewModelFactory
 import com.dealshot.app.presentation.shared.like.LikedVideosViewModel
 import com.dealshot.app.presentation.shared.like.LikedVideosViewModelFactory
@@ -93,6 +95,10 @@ object StreamRoutes {
         return if (redirect != null) "login?redirect=$redirect" else "login"
     }
     const val SUBSCRIPTION = "subscription/plans"
+    const val CHECKOUT = "subscription/checkout?planId={planId}"
+    fun checkout(planId: String = ""): String {
+        return "subscription/checkout?planId=${Uri.encode(planId)}"
+    }
 
     const val PLAYER = "player/{videoId}"
     const val DETAILS = "details/{videoId}"
@@ -128,6 +134,7 @@ object StreamRoutes {
         phoneNumber: String,
         mobileHint: String,
         redirect: String? = null
+
     ): String {
         return if (redirect != null) "otp/$phoneNumber/$mobileHint?redirect=$redirect" else "otp/$phoneNumber/$mobileHint"
     }
@@ -135,6 +142,11 @@ object StreamRoutes {
 
     const val PROFILE = "profile"
     const val WATCH_LATER = "watch_later"
+
+    const val SELECT_PROFILE = "select_profile?phoneNumber={phoneNumber}"
+    fun selectProfile(phoneNumber: String = ""): String {
+        return "select_profile?phoneNumber=${Uri.encode(phoneNumber)}"
+    }
 }
 suspend fun saveMobileNumber(number: String, context: Context ) {
     context.dataStore.edit { preferences ->
@@ -194,6 +206,7 @@ fun StreamApp(initialDeepLinkId: String? = null) {
     StreamTheme {
 
         NavHost(
+
             navController = navController,
             startDestination = StreamRoutes.START,
             modifier = Modifier.fillMaxSize()
@@ -287,7 +300,7 @@ fun StreamApp(initialDeepLinkId: String? = null) {
                         }
                         PreferenceManager(context).clearAll()
                         guestPreviewRepository.clearPendingResumeState()
-                        navController.navigate(StreamRoutes.home("")) {
+                        navController.navigate(StreamRoutes.LOGIN) {
                             popUpTo(0) {
                                 inclusive = true
                             }
@@ -447,7 +460,7 @@ fun StreamApp(initialDeepLinkId: String? = null) {
                             navController.popBackStack(StreamRoutes.LOGIN, inclusive = true)
                         } else {
                             guestPreviewRepository.clearPendingResumeState()
-                            navController.navigate(StreamRoutes.home(phoneNumber)) {
+                            navController.navigate(StreamRoutes.selectProfile(phoneNumber)) {
                                 popUpTo(0) { inclusive = true }
                                 launchSingleTop = true
                             }
@@ -456,6 +469,33 @@ fun StreamApp(initialDeepLinkId: String? = null) {
 
                     onNavigateBack = {
                         navController.popBackStack()
+                    }
+                )
+            }
+
+            // SELECT PROFILE
+            composable(
+                route = StreamRoutes.SELECT_PROFILE,
+                arguments = listOf(
+                    navArgument("phoneNumber") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+            ) { backStackEntry ->
+                val phoneNumber = backStackEntry.arguments?.getString("phoneNumber").orEmpty()
+                SelectProfileRoute(
+                    userPreferences = userPreferences,
+                    onNavigateToHome = { profile ->
+                        navController.navigate(StreamRoutes.home(phoneNumber)) {
+                            popUpTo(0) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToAddProfile = {
+                        navController.navigate(StreamRoutes.CREATE_PROFILE) {
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
@@ -585,8 +625,39 @@ fun StreamApp(initialDeepLinkId: String? = null) {
                     onBack = {
                         navController.safePopBackStack(context)
                     },
+                    onNavigateToCheckout = { planId ->
+                        navController.navigate(StreamRoutes.checkout(planId))
+                    },
                     onOpenPlayer = { _, _, _ ->
                         navController.safePopBackStack(context)
+                    },
+                    viewModel = subscriptionViewModel
+                )
+            }
+
+            // CHECKOUT / ORDER SUMMARY (NEW SCREEN)
+            composable(
+                route = StreamRoutes.CHECKOUT,
+                arguments = listOf(
+                    navArgument("planId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                val planId = backStackEntry.arguments?.getString("planId")
+                val subscriptionViewModel: SubscriptionViewModel = viewModel()
+
+                MobileCheckoutRoute(
+                    planId = planId,
+                    onBack = {
+                        navController.popBackStack()
+                    },
+                    onPaymentSuccess = {
+                        navController.navigate(StreamRoutes.home("")) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     },
                     viewModel = subscriptionViewModel
                 )

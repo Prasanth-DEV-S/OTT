@@ -36,7 +36,7 @@ class WatchProgressRepositoryImpl(
             throw IllegalStateException("Unable to load watch progress.")
         }
 
-        return body.data
+        return body.data ?: WatchProgressDto()
     }
 
     override suspend fun saveProgress(
@@ -63,6 +63,6 @@ class WatchProgressRepositoryImpl(
             throw IllegalStateException("Unable to save watch progress.")
         }
 
-        return body.data
+        return body.data ?: WatchProgressDto()
     }
 }

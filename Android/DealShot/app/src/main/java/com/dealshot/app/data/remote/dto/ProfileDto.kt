@@ -14,6 +14,8 @@ data class ProfileDto(
     val id: String? = null,
     val userId: String? = null,
     val name: String = "",
+    val dateOfBirth: String? = null,
+    val gender: String? = null,
     val email: String? = null,
     val avatarId: String? = null,
     val avatarUrl: String? = null,
@@ -45,6 +47,8 @@ data class ProfileDto(
 @Serializable
 data class CreateProfileRequestDto(
     val name: String,
+    val dateOfBirth: String? = null,
+    val gender: String? = null,
     val avatarId: String? = null,
     val isKidsProfile: Boolean = false,
     val language: String = "en",
@@ -56,6 +60,8 @@ data class CreateProfileRequestDto(
 @Serializable
 data class UpdateProfileRequestDto(
     val name: String? = null,
+    val dateOfBirth: String? = null,
+    val gender: String? = null,
     val email: String? = null,
     val avatarId: String? = null,
     val isKidsProfile: Boolean? = null,

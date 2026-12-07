@@ -266,13 +266,16 @@ class HomeViewModel(
                 val savedIds = savedVideos.map { it.id }.toSet()
 
                 val currentSubState = _uiState.value.subscriptionState
-                val continueWatchingVideos = if (!hasPremiumAccess(currentSubState)) {
-                    try {
+                val continueWatchingVideos = try {
+                    val serverCw = videoRepository.getContinueWatchingVideos().getOrDefault(emptyList())
+                    if (serverCw.isNotEmpty()) {
+                        serverCw
+                    } else if (!hasPremiumAccess(currentSubState)) {
                         watchNextRepo.getWatchNext().getOrDefault(emptyList())
-                    } catch (_: Exception) {
+                    } else {
                         emptyList()
                     }
-                } else {
+                } catch (_: Exception) {
                     emptyList()
                 }
 

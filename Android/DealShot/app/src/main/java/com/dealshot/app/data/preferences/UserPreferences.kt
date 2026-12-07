@@ -113,6 +113,7 @@ class UserPreferences(
             preferences[MAX_PROFILES] = maxProfiles
             preferences[MAX_DEVICES] = maxDevices
             preferences[LAST_ACTIVITY] = System.currentTimeMillis()
+            preferences.remove(ACTIVE_PROFILE_ID)
 
             if (!subscriptionPlanId.isNullOrBlank()) {
                 preferences[SUBSCRIPTION_PLAN_ID] = subscriptionPlanId
@@ -372,6 +373,6 @@ class UserPreferences(
 
             preferences.remove(LAST_LOGIN_AT)
         }
-        PreferenceManager(context).saveString("Mobile_No", "")
+        PreferenceManager(context).clearAll()
     }
 }

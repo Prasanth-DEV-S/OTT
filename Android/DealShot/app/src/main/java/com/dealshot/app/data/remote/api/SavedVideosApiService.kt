@@ -1,5 +1,6 @@
 package com.dealshot.app.data.remote.api
 
+import com.dealshot.app.data.remote.dto.CheckSavedStatusResponseDto
 import com.dealshot.app.data.remote.dto.SavedVideoMutationResponseDto
 import com.dealshot.app.data.remote.dto.SavedVideoRemoveResponseDto
 import com.dealshot.app.data.remote.dto.SavedVideosListResponseDto
@@ -22,4 +23,14 @@ interface SavedVideosApiService {
         @Path("videoId") videoId: String
     ): Response<SavedVideoMutationResponseDto>
 
+    @DELETE("{collection}/{videoId}")
+    suspend fun removeVideo(
+        @Path("collection") collection: String,
+        @Path("videoId") videoId: String
+    ): Response<SavedVideoRemoveResponseDto>
+
+    @GET("my-list/status/{videoId}")
+    suspend fun checkSavedStatus(
+        @Path("videoId") videoId: String
+    ): Response<CheckSavedStatusResponseDto>
 }

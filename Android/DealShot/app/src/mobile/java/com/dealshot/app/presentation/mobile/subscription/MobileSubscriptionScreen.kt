@@ -143,7 +143,8 @@ private fun formatDateString(dateIso: String?): String {
 @Composable
 fun MobileSubscriptionScreen(
     state: SubscriptionState,
-    onIntent: (SubscriptionIntent) -> Unit
+    onIntent: (SubscriptionIntent) -> Unit,
+    onNavigateToCheckout: (planId: String) -> Unit = {}
 ) {
     if (state.isLoading) {
         Box(
@@ -318,8 +319,15 @@ fun MobileSubscriptionScreen(
             ) {
 
                 Button(
-                    onClick = { onIntent(SubscriptionIntent.SubscribeClicked) },
-                    enabled = !state.isProcessing && state.selectedPlan != null,
+                    onClick = {
+                        val target = state.selectedPlan ?: state.plans.firstOrNull()
+                        if (target != null) {
+                            onNavigateToCheckout(target.id)
+                        } else {
+                            onIntent(SubscriptionIntent.SubscribeClicked)
+                        }
+                    },
+                    enabled = !state.isProcessing && (state.selectedPlan != null || state.plans.isNotEmpty()),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
@@ -337,8 +345,8 @@ fun MobileSubscriptionScreen(
                         text = when {
                             state.isProcessing -> "Processing..."
                             state.selectedPlan != null ->
-                                "Subscribe to ${state.selectedPlan.name}"
-                            else -> "Subscribe"
+                                "Proceed to Checkout (${state.selectedPlan.name})"
+                            else -> "Proceed to Checkout"
                         },
                         color = Color.Black,
                         fontWeight = FontWeight.Bold,
@@ -394,7 +402,14 @@ fun MobileSubscriptionScreen(
             NoSubscriptionPopup(
                 featuredPlan = state.featuredPlanDetails ?: state.plans.firstOrNull(),
                 onUpgradeClick = {
-                    onIntent(SubscriptionIntent.UpgradePlanClicked)
+                    val target = state.featuredPlanDetails ?: state.plans.firstOrNull()
+                    if (target != null) {
+                        onIntent(SubscriptionIntent.PlanSelected(target))
+                        onIntent(SubscriptionIntent.DismissNoSubscriptionPopup)
+                        onNavigateToCheckout(target.id)
+                    } else {
+                        onIntent(SubscriptionIntent.UpgradePlanClicked)
+                    }
                 },
                 onDismiss = {
                     onIntent(SubscriptionIntent.DismissNoSubscriptionPopup)

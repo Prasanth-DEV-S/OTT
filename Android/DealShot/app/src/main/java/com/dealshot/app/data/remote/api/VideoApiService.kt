@@ -20,6 +20,10 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+import com.dealshot.app.data.remote.dto.ContinueWatchingResponseDto
+import com.dealshot.app.data.remote.dto.SearchSuggestionsResponseDto
+import com.dealshot.app.data.remote.dto.WatchHistoryResponseDto
+
 interface VideoApiService {
 
     @GET("videos")
@@ -32,6 +36,11 @@ interface VideoApiService {
 
     @GET("videos/categories")
     suspend fun getVideoCategories(): VideoCategoriesResponseDto
+
+    @GET("search/suggestions")
+    suspend fun getSearchSuggestions(
+        @Query("q") query: String
+    ): Response<SearchSuggestionsResponseDto>
 
     @GET("search")
     suspend fun searchVideos(
@@ -57,6 +66,12 @@ interface VideoApiService {
     suspend fun getVideosByCategory(
         @Path("category") category: String
     ): Response<CategoryVideosResponseDto>
+
+    @GET("videos/watch-history")
+    suspend fun getWatchHistory(): Response<WatchHistoryResponseDto>
+
+    @GET("videos/continue-watching")
+    suspend fun getContinueWatchingVideos(): Response<ContinueWatchingResponseDto>
 
     @GET("videos/{videoId}/playback/hls/qualities")
     suspend fun getHlsQualities(

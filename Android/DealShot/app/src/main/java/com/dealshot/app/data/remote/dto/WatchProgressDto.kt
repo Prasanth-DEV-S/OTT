@@ -20,14 +20,14 @@ data class WatchProgressDto(
 @Serializable
 data class WatchProgressResponseDto(
     val success: Boolean = false,
-    val data: WatchProgressDto
+    val data: WatchProgressDto? = null
 )
 
 @Serializable
 data class SaveWatchProgressResponseDto(
     val success: Boolean = false,
     val message: String = "",
-    val data: WatchProgressDto
+    val data: WatchProgressDto? = null
 )
 
 @Serializable

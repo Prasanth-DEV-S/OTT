@@ -13,6 +13,7 @@ fun MobileSubscriptionRoute(
     description: String = "",
     url: String = "",
     onBack: () -> Unit,
+    onNavigateToCheckout: (planId: String) -> Unit = {},
     onOpenPlayer: (
         title: String,
         description: String,
@@ -49,6 +50,7 @@ fun MobileSubscriptionRoute(
 
     MobileSubscriptionScreen(
         state = state,
-        onIntent = viewModel::onIntent
+        onIntent = viewModel::onIntent,
+        onNavigateToCheckout = onNavigateToCheckout
     )
 }

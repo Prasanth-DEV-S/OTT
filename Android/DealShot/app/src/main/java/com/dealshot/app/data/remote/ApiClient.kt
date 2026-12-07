@@ -51,20 +51,25 @@ object ApiClient {
         val context = DealShotApplication.instance.applicationContext
         val preferences = UserPreferences(context)
 
-        val token = runBlocking {
+        val rawToken = runBlocking {
             preferences.authToken.first()
         }?.trim()
+
+        val token = rawToken?.replace("\"", "")?.trim().orEmpty()
 
         val activeProfileId = runBlocking {
             preferences.activeProfileId.first()
         }?.trim()
 
+        val isGetProfilesEndpoint = originalRequest.method == "GET" &&
+                (path.endsWith("profiles") || path.endsWith("profiles/"))
+
         val requestBuilder = originalRequest.newBuilder()
-        if (!token.isNullOrBlank()) {
+        if (token.isNotBlank()) {
             requestBuilder.header("Authorization", "Bearer $token")
         }
 
-        if (!activeProfileId.isNullOrBlank() && originalRequest.header("X-Profile-Id") == null) {
+        if (!activeProfileId.isNullOrBlank() && originalRequest.header("X-Profile-Id") == null && !isGetProfilesEndpoint) {
             requestBuilder.header("X-Profile-Id", activeProfileId)
         }
 
@@ -77,9 +82,65 @@ object ApiClient {
         response
     }
 
+    private val loggingInterceptor = Interceptor { chain ->
+        val request = chain.request()
+        val requestBody = request.body
+
+        val requestBodyString = if (requestBody != null) {
+            try {
+                val buffer = okio.Buffer()
+                requestBody.writeTo(buffer)
+                val charset = requestBody.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+                buffer.readString(charset)
+            } catch (e: Exception) {
+                "[Error reading request body: ${e.message}]"
+            }
+        } else {
+            "NONE"
+        }
+
+        Log.i(
+            "ApiClient",
+            "--> API REQ [${request.method}] ${request.url}\nHeaders:\n${request.headers}Body: $requestBodyString"
+        )
+
+        val startTime = System.currentTimeMillis()
+        val response: okhttp3.Response
+        try {
+            response = chain.proceed(request)
+        } catch (e: Exception) {
+            Log.i("ApiClient", "<-- API REQ FAILED [${request.method}] ${request.url}: ${e.message}", e)
+            throw e
+        }
+        val duration = System.currentTimeMillis() - startTime
+
+        val responseBody = response.body
+        val responseBodyString = if (responseBody != null) {
+            try {
+                val source = responseBody.source()
+                source.request(Long.MAX_VALUE)
+                val buffer = source.buffer
+                val charset = responseBody.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+                buffer.clone().readString(charset)
+            } catch (e: Exception) {
+                "[Error reading response body: ${e.message}]"
+            }
+        } else {
+            "NONE"
+        }
+
+        Log.i(
+            "ApiClient",
+            "<-- API RESP [${response.code}] (${duration}ms) ${request.url}\nBody: $responseBodyString"
+        )
+
+        response
+    }
+
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
+            .addInterceptor(loggingInterceptor)
             .build()
     }
 

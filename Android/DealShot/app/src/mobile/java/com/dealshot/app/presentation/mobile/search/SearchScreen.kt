@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -125,6 +126,16 @@ fun SearchScreen(
                         onBack()
                     },
                     modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Search Suggestion Chips Row (displayed directly below the search bar)
+            if (state.query.isNotBlank() && state.suggestions.isNotEmpty()) {
+                SearchSuggestionsRow(
+                    suggestions = state.suggestions,
+                    onSuggestionClick = { suggestion ->
+                        onIntent(SearchIntent.SuggestionSelected(suggestion))
+                    }
                 )
             }
 
@@ -867,5 +878,65 @@ private fun SearchErrorState(
                 fontSize = 14.sp
             )
         }
+    }
+}
+
+/**
+ * Horizontal Scrollable Suggestion Keywords Row
+ */
+@Composable
+private fun SearchSuggestionsRow(
+    suggestions: List<String>,
+    onSuggestionClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (suggestions.isEmpty()) return
+
+    LazyRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items(suggestions) { suggestion ->
+            SuggestionChipItem(
+                text = suggestion,
+                onClick = { onSuggestionClick(suggestion) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SuggestionChipItem(
+    text: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(Color(0xFF262626))
+            .border(1.dp, Color(0xFF3F3F3F), CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            tint = Color(0xFFB0B0B0),
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

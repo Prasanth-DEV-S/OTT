@@ -7,6 +7,7 @@ data class SearchState(
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
     val results: List<VideoDto> = emptyList(),
+    val suggestions: List<String> = emptyList(),
     val page: Int = 1,
     val hasNext: Boolean = false,
     val recentSearches: List<String> = emptyList(),
@@ -19,6 +20,7 @@ sealed interface SearchIntent {
     data class QueryChanged(val query: String) : SearchIntent
     data object ClearQuery : SearchIntent
     data class SearchSubmitted(val query: String) : SearchIntent
+    data class SuggestionSelected(val suggestion: String) : SearchIntent
     data class RecentSearchSelected(val query: String) : SearchIntent
     data class RemoveRecentSearch(val query: String) : SearchIntent
     data object ClearAllRecentSearches : SearchIntent
